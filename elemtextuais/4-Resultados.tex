@@ -1,0 +1,99 @@
+\clearpage
+\section{Resultados e Avaliação}
+
+\subsection{Validação funcional do protótipo}
+
+Foram executados testes fim a fim com Apache Pulsar em funcionamento, validando as três operações obrigatórias e um cenário de erro controlado.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{|c|p{0.58\columnwidth}|c|}
+        \hline
+        \textbf{ID} & \textbf{Objetivo do teste} & \textbf{Status} \\
+        \hline
+        T1 & Validar resposta de texto (\texttt{echo}) & PASS \\
+        \hline
+        T2 & Validar alteração de arquivo (\texttt{write\_file}) & PASS \\
+        \hline
+        T3 & Validar cálculo de função (\texttt{calculate}) & PASS \\
+        \hline
+        T4 & Validar tratamento de erro para função inválida & PASS \\
+        \hline
+    \end{tabular}
+    \caption{\footnotesize Resumo dos testes executados.}
+    \label{tab:testes}
+\end{table}
+
+\subsection{Evidências de execução}
+
+A Tabela~\ref{tab:evidencias} apresenta os principais registros coletados durante a execução do protótipo.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{|p{0.28\columnwidth}|p{0.62\columnwidth}|}
+        \hline
+        \textbf{Evidência} & \textbf{Resultado observado} \\
+        \hline
+        Retorno do cliente para o teste \texttt{echo} &
+        \texttt{ok=true} e mensagem recebida do servidor, confirmando a conectividade entre cliente, broker e servidor. \\
+        \hline
+        Retorno do cliente para o teste \texttt{calculate} &
+        \texttt{ok=true}, função \texttt{multiply} executada corretamente e resultado numérico \texttt{42}. \\
+        \hline
+        Log do servidor &
+        Registro de requisições contendo \texttt{request\_id} e \texttt{reply\_to} para as operações \texttt{echo}, \texttt{write\_file} e \texttt{calculate}. \\
+        \hline
+        Persistência no servidor &
+        Arquivo \texttt{registro\_e2e.txt} criado e atualizado no diretório de dados do servidor. \\
+        \hline
+    \end{tabular}
+    \caption{\footnotesize Evidências técnicas de execução.}
+    \label{tab:evidencias}
+\end{table}
+
+\subsection{Avaliação crítica}
+
+\begin{itemize}
+    \item \textbf{Vantagens:} o uso do Apache Pulsar permitiu desacoplamento entre os processos, persistência nativa de mensagens e possibilidade de escalabilidade horizontal.
+    
+    \item \textbf{Limitações:} a solução apresenta maior complexidade operacional quando comparada à comunicação direta entre processos, além de exigir monitoramento do broker em um ambiente real.
+    
+    \item \textbf{Cenários adequados:} o middleware é indicado para integração assíncrona entre serviços, processamento de eventos e distribuição de mensagens para múltiplos consumidores.
+    
+    \item \textbf{Cenários menos indicados:} a abordagem pode ser excessiva para sistemas pequenos, com baixa concorrência e comunicação predominantemente síncrona.
+\end{itemize}
+
+\subsection{Conclusão}
+
+O protótipo atendeu aos requisitos obrigatórios da disciplina para comunicação distribuída com middleware. As operações implementadas foram validadas por meio de testes funcionais, demonstrando a troca de mensagens entre cliente e servidor, a execução de funções remotas, o tratamento de erro controlado e a persistência de dados no servidor.
+
+Dessa forma, os resultados obtidos indicam que o Apache Pulsar foi aplicado de maneira adequada ao problema proposto, servindo como camada intermediária de comunicação e contribuindo para o desacoplamento entre os componentes do sistema distribuído.
+\subsection{Atribuições Individuais}
+
+A seguir, detalham-se os papéis e as responsabilidades primárias de cada integrante:
+
+\begin{itemize}
+    \item \textbf{João Leão} \\
+    \textbf{Papel principal:} Organização e estruturação. \\
+    \textbf{Responsabilidades específicas:} introdução da apresentação, coordenação geral do projeto, estruturação do roteiro e conclusão do seminário.
+
+    \item \textbf{Rodrigo Braz} \\
+    \textbf{Papel principal:} Problema, Paradigma e Modelagem. \\
+    \textbf{Responsabilidades específicas:} análise do problema que o Apache Pulsar resolve, explicação do paradigma de comunicação \textit{Publish-Subscribe} (Pub/Sub) e modelagem da solução proposta.
+
+    \item \textbf{Breno Vieira} \\
+    \textbf{Papel principal:} Arquitetura e Fluxo. \\
+    \textbf{Responsabilidades específicas:} detalhamento da arquitetura multicamadas do Apache Pulsar e descrição do fluxo de comunicação, incluindo diagramas de componentes e de sequência.
+
+    \item \textbf{Pedro Venâncio} \\
+    \textbf{Papel principal:} Implementação. \\
+    \textbf{Responsabilidades específicas:} desenvolvimento do protótipo cliente/servidor, codificação das operações e demonstração prática da solução.
+
+    \item \textbf{Wesley Batista} \\
+    \textbf{Papel principal:} Testes, Validação e Análise Crítica. \\
+    \textbf{Responsabilidades específicas:} execução e validação dos testes funcionais, análise crítica das vantagens e limitações do Apache Pulsar e identificação de cenários de uso.
+\end{itemize}
+
+\subsection{link Projeto do GitHub} https://github.com/pdrVenancio/PrototipoSeminario

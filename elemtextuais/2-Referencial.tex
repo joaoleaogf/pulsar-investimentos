@@ -1,0 +1,64 @@
+\section{Referencial Teórico}
+
+\subsection{Paradigma de comunicação}
+
+O Apache Pulsar adota o paradigma de \textit{Mensageria e Streaming} orientado a eventos, utilizando o modelo de comunicação \textit{Publish-Subscribe (Pub/Sub)}. Nesse paradigma, a troca de mensagens ocorre de forma indireta por meio de tópicos gerenciados pelo middleware, eliminando a necessidade de comunicação direta entre os processos distribuídos.
+
+No modelo \textit{Pub/Sub}, produtores (\textit{publishers}) publicam eventos em tópicos específicos, enquanto consumidores (\textit{subscribers}) assinam esses tópicos para receber as mensagens de interesse. Essa abordagem promove desacoplamento entre os componentes do sistema, permitindo que produtores e consumidores evoluam independentemente, sem conhecimento explícito sobre localização, identidade ou estado uns dos outros.
+
+O Apache Pulsar atua como um \textit{Middleware Orientado a Mensagens} (\textit{Message-Oriented Middleware - MOM}), responsável por abstrair a complexidade da comunicação distribuída. O middleware gerencia o roteamento, armazenamento, persistência e entrega confiável das mensagens, garantindo comunicação assíncrona entre aplicações heterogêneas.
+
+Esse paradigma introduz duas formas principais de desacoplamento:
+
+\begin{itemize}
+    \item \textbf{desacoplamento no espaço}: produtores e consumidores não precisam conhecer endereços de rede, portas ou identificadores específicos entre si;
+    \item \textbf{desacoplamento no tempo}: emissor e receptor não precisam estar ativos simultaneamente, pois as mensagens podem permanecer persistidas até serem consumidas.
+\end{itemize}
+
+Além disso, o paradigma \textit{Pub/Sub} favorece escalabilidade horizontal, tolerância a falhas e distribuição eficiente de eventos para múltiplos consumidores simultaneamente. Essas características tornam o modelo amplamente utilizado em arquiteturas de microsserviços, sistemas orientados a eventos, aplicações IoT e plataformas financeiras de alta disponibilidade.
+
+
+\subsection{Problema que o middleware resolve}
+
+Em sistemas distribuídos, a comunicação direta entre serviços pode gerar forte acoplamento entre os componentes da aplicação. Nesse modelo, produtores e consumidores dependem explicitamente uns dos outros para estabelecer conexão, trocar informações e manter disponibilidade simultânea. Como consequência, falhas de rede, indisponibilidade de serviços ou aumento de carga podem impactar diretamente a estabilidade e a escalabilidade do sistema.
+
+Além disso, arquiteturas baseadas em comunicação síncrona apresentam dificuldades relacionadas à tolerância a falhas, balanceamento de carga e evolução independente dos serviços. Em cenários de alta concorrência, múltiplos processos competindo por recursos podem causar degradação de desempenho e aumento da latência na comunicação.
+
+O Apache Pulsar resolve esses problemas atuando como uma camada intermediária de mensageria distribuída. Em vez de estabelecer comunicação direta, os processos passam a interagir através de tópicos gerenciados pelo broker do middleware. Dessa forma, produtores apenas publicam mensagens, enquanto consumidores as recebem de maneira assíncrona por meio de assinaturas.
+
+Entre os principais problemas solucionados pelo middleware, destacam-se:
+
+\begin{itemize}
+    \item roteamento e distribuição eficiente de mensagens entre múltiplos consumidores;
+    \item persistência e entrega confiável mesmo em cenários de falha;
+    \item desacoplamento entre produtores e consumidores;
+    \item escalabilidade horizontal por meio da distribuição de carga entre instâncias;
+    \item suporte à comunicação assíncrona e processamento concorrente;
+    \item possibilidade de integração entre aplicações heterogêneas.
+\end{itemize}
+
+No Apache Pulsar, essas funcionalidades são reforçadas pela separação entre computação e armazenamento, permitindo que brokers e mecanismos de persistência sejam escalados independentemente. Essa arquitetura favorece aplicações distribuídas que demandam alta disponibilidade, baixa latência e processamento contínuo de eventos em tempo real.
+
+\subsection{Histórico e contexto de uso}
+
+O Pulsar foi desenvolvido inicialmente no Yahoo e posteriormente doado à Apache Software Foundation. A plataforma é usada em cenários com alto volume de eventos e baixa latência, como integração de microsserviços, processamento de eventos em tempo real, IoT e plataformas financeiras \cite{pulsar-standalone-docker}.
+
+\subsection{Exemplos de aplicação}
+
+No contexto estudado, destacam-se cenários de:
+\begin{itemize}
+    \item divulgação automática de oportunidades de investimento em tempo real;
+    \item integração de aplicações empresariais com sistemas legados;
+    \item monitoramento de dispositivos IoT e processamento de telemetria.
+\end{itemize}
+
+\subsection{Arquitetura da tecnologia}
+
+No nível conceitual, a arquitetura do Pulsar separa computação e armazenamento:
+\begin{itemize}
+    \item \textbf{Serving Layer}: brokers stateless para conexão, roteamento e entrega;
+    \item \textbf{Storage Layer}: Apache BookKeeper para persistência em ledgers;
+    \item \textbf{Metadata Store}: coordenação e metadados.
+\end{itemize}
+
+Essa separação favorece escalabilidade independente entre processamento e armazenamento, característica importante para sistemas distribuídos modernos \cite{pulsar-python-client-docs}.
