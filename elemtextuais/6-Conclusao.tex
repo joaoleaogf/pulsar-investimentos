@@ -1,0 +1,38 @@
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho apresentou o \textbf{Pulsar Investimentos}, um sistema distribuído reativo para a divulgação automática de oportunidades de investimento em larga escala, motivado pela assimetria entre uma base de 5.000 clientes e apenas 200 analistas. A solução demonstrou como o paradigma \textit{Publish/Subscribe} e o \textit{middleware} Apache Pulsar permitem construir uma arquitetura orientada a eventos com desacoplamento espacial e temporal, escalabilidade horizontal e entrega reativa de alertas com baixa latência.
+
+A modelagem em C4, BPMN e diagrama de sequência evidenciou uma arquitetura na qual a coleta de cotações, a avaliação de regras e a entrega de alertas são responsabilidades independentes, comunicando-se exclusivamente por tópicos. A implementação validou duas estratégias complementares de processamento de eventos: as \textbf{Pulsar Functions}, adequadas a regras pontuais e \textit{stateless} instanciadas por cliente, e o \textbf{CEP Worker}, necessário para a detecção \textit{stateful} de padrões temporais. A avaliação comparativa reforçou que ambas coexistem por atenderem a classes distintas de alerta, e não por concorrência.
+
+Como trabalhos futuros, destacam-se a adoção do \textit{runtime} do Apache Flink para o processamento complexo, a persistência do estado do CEP Worker para tolerância a reinícios, e a realização de testes de carga com a base completa de clientes para caracterizar os limites de escalabilidade da solução.
+
+\subsection{Atribuições dos integrantes}
+
+A seguir, detalham-se os papéis e as responsabilidades primárias de cada integrante no desenvolvimento do sistema e do relatório:
+
+\begin{itemize}
+    \item \textbf{Membro 1 --- João Leão} \\
+    \textbf{Papel:} Coordenação e integração. \\
+    \textbf{Responsabilidades:} coordenação geral do projeto, estruturação do relatório, integração dos componentes via Docker Compose e redação da introdução e da conclusão.
+
+    \item \textbf{Membro 2 --- Rodrigo Braz} \\
+    \textbf{Papel:} Problema, paradigma e modelagem. \\
+    \textbf{Responsabilidades:} análise do problema, fundamentação do paradigma \textit{Publish/Subscribe} e do \textit{middleware} Pulsar, e modelagem C4/BPMN da solução.
+
+    \item \textbf{Membro 3 --- Breno Vieira} \\
+    \textbf{Papel:} Arquitetura e fluxo de eventos. \\
+    \textbf{Responsabilidades:} definição da arquitetura orientada a eventos, projeto dos tópicos e contratos de mensagem, e especificação do grafo de fluxo entre componentes.
+
+    \item \textbf{Membro 4 --- Pedro Venâncio} \\
+    \textbf{Papel:} Implementação. \\
+    \textbf{Responsabilidades:} desenvolvimento da API, do Ingestor (\textit{polling} yFinance), das Pulsar Functions e do \textit{Frontend} React reativo.
+
+    \item \textbf{Membro 5 --- Wesley Batista} \\
+    \textbf{Papel:} Processamento complexo, testes e avaliação. \\
+    \textbf{Responsabilidades:} implementação do CEP Worker e dos padrões temporais, execução dos experimentos e análise crítica comparativa entre as estratégias.
+\end{itemize}
+
+\subsection*{Repositório do projeto}
+
+O código-fonte completo está disponível em: \url{https://github.com/pdrVenancio/pulsar-investimentos}.

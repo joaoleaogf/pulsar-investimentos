@@ -1,0 +1,166 @@
+\section{Metodologia}
+\label{sec:metodologia}
+
+O desenvolvimento seguiu uma abordagem incremental dividida em duas etapas: a análise do problema, que traduz o cenário de negócio em requisitos de sistema distribuído, e a modelagem da solução, que formaliza a arquitetura por meio de notações complementares (modelo C4, BPMN e diagrama de sequência).
+
+\subsection{Análise do problema}
+
+O cenário de divulgar oportunidades para 5.000 clientes com apenas 200 analistas impõe requisitos que só um sistema distribuído satisfaz de forma sustentável. A análise identificou os seguintes requisitos:
+
+\begin{itemize}
+    \item \textbf{Escalabilidade horizontal}: o número de assinaturas ativas deve poder crescer sem reprojeto, distribuindo carga entre instâncias de processamento;
+    \item \textbf{Reatividade e baixa latência}: alertas devem ser emitidos a partir da chegada de cada nova cotação, e não por consulta periódica do usuário;
+    \item \textbf{Desacoplamento}: a fonte de cotações não deve conhecer os consumidores, permitindo adicionar ou remover clientes em tempo de execução;
+    \item \textbf{Personalização por cliente}: cada cliente define regras próprias (limiar de preço ou padrão temporal) sobre ativos distintos;
+    \item \textbf{Eficiência de coleta}: múltiplos clientes interessados no mesmo ativo não devem multiplicar o número de consultas à fonte externa de mercado.
+\end{itemize}
+
+O último requisito é atendido por uma decisão de projeto central: o componente de ingestão mantém \textit{uma única rotina de coleta por ativo}, compartilhada entre todos os clientes que o assinam, desacoplando a demanda dos clientes do custo de acesso à fonte externa.
+
+\subsection{Modelagem da solução}
+
+A arquitetura foi documentada segundo o \textbf{modelo C4}, que descreve o sistema em níveis crescentes de detalhe, complementado por um diagrama \textbf{BPMN} do processo de assinatura e alerta e por um \textbf{diagrama de sequência} que detalha a troca temporal de mensagens entre os componentes. Os diagramas C4 representam a \textit{arquitetura de referência} (visão de projeto), que antecipa componentes de evolução como um cluster Apache Flink dedicado e uma camada de persistência; a Seção~\ref{sec:implementacao} descreve o subconjunto efetivamente implementado neste trabalho.
+
+\subsubsection{Nível 1 --- Contexto}
+
+A Figura~\ref{fig:c4-l1} apresenta o diagrama de contexto (C4 --- Nível 1), posicionando o sistema Pulsar Investimentos entre o \textit{ator} investidor e os sistemas externos de dados financeiros e de notificação.
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{elemtextuais/c4-diagram-1.jpeg}
+    \caption{Diagrama de contexto do sistema (C4 --- Nível 1).}
+    \label{fig:c4-l1}
+\end{figure*}
+
+\subsubsection{Nível 2 --- Contêineres}
+
+O diagrama de contêineres (C4 --- Nível 2), na Figura~\ref{fig:c4-l2}, detalha as unidades executáveis do sistema --- \textit{Frontend} React, API, \textit{broker} Pulsar, mecanismos de processamento e persistência --- e os protocolos de comunicação entre elas (REST, WebSocket e mensageria Pulsar).
+
+\begin{figure*}[p]
+    \centering
+    \includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{elemtextuais/c4-diagram-3.jpeg}
+    \caption{Diagrama de contêineres do sistema (C4 --- Nível 2).}
+    \label{fig:c4-l2}
+\end{figure*}
+
+\subsubsection{Nível 3 --- Componentes}
+
+A Figura~\ref{fig:c4-l3} apresenta o diagrama de componentes (C4 --- Nível 3), decompondo internamente o núcleo de processamento reativo e destacando a distinção entre o processamento simples por evento (Pulsar Functions) e a detecção de padrões com estado (CEP).
+
+\begin{figure*}[p]
+    \centering
+    \includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{elemtextuais/c4-diagram-2.jpeg}
+    \caption{Diagrama de componentes do sistema (C4 --- Nível 3).}
+    \label{fig:c4-l3}
+\end{figure*}
+
+\subsubsection{Processo de negócio (BPMN)}
+
+O fluxo de negócio, do cadastro de um monitoramento até a entrega do alerta, é modelado em BPMN na Figura~\ref{fig:bpmn}, evidenciando as raias de responsabilidade (investidor, API, ingestor e mecanismos de avaliação).
+
+\begin{figure*}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\normalsize,
+        task/.style={rounded corners=6pt, draw=black, line width=0.8pt, fill=white, text=black,
+                     text width=2.05cm, align=center, minimum height=1.35cm, inner sep=3pt},
+        se/.style={circle, draw=black, line width=1pt, fill=white, minimum size=0.66cm, inner sep=0pt},
+        ee/.style={circle, draw=black, line width=2pt, fill=white, minimum size=0.66cm, inner sep=0pt},
+        gw/.style={diamond, draw=black, line width=1pt, fill=white, minimum size=1.05cm, aspect=1, inner sep=0pt},
+        seq/.style={-{Triangle[length=2.4mm,width=2mm]}, draw=black, line width=0.8pt},
+        elbl/.style={font=\footnotesize, text=black, fill=white, inner sep=1.5pt},
+        evlbl/.style={font=\footnotesize, text=black, align=center}
+    ]
+        % Pool + raias (estilo bpmn.io: monocromático)
+        \draw[black, line width=0.9pt] (-1.9,1.1) rectangle (21.9,-7.7);
+        \draw[black, line width=0.9pt] (-1.4,1.1) -- (-1.4,-7.7); % separa pool das raias
+        \draw[black, line width=0.9pt] (0,1.1) -- (0,-7.7);       % separa rótulo das raias
+        \foreach \yb in {-1.1,-3.3,-5.5}{ \draw[black, line width=0.9pt] (-1.4,\yb) -- (21.9,\yb); }
+        \node[rotate=90, font=\small] at (-1.65,-3.3) {Pulsar Investimentos};
+        \foreach \yc/\name in {0/Investidor, -2.2/API, -4.4/Ingestor, -6.6/Processamento}{
+            \node[rotate=90, font=\small] at (-0.7,\yc) {\name};
+        }
+        % Elementos BPMN
+        \node[se]   (s)  at (0.9,0)     {};
+        \node[evlbl] at (0.9,-0.78) {solicita\\monitoramento};
+        \node[task] (a1) at (3.3,-2.2)  {Registra assinatura};
+        \node[task] (a2) at (6.2,-2.2)  {Publica demanda do ativo};
+        \node[task] (i1) at (9.1,-4.4)  {Coleta cotação (60\,s)};
+        \node[task] (i2) at (12.0,-4.4) {Publica cotação bruta};
+        \node[task] (p1) at (14.7,-6.6) {Avalia evento};
+        \node[gw]   (g)  at (16.9,-6.6) {};
+        \node[evlbl] at (16.9,-5.75) {Dispara?};
+        \node[task] (p2) at (19.3,-6.6) {Publica alerta};
+        \node[task] (r)  at (19.3,0)    {Recebe alerta (WebSocket)};
+        \node[ee]   (e)  at (21.4,0)    {};
+        % Marcador de gateway exclusivo (X)
+        \draw[black, line width=1.1pt] ($(g.center)+(140:0.22)$) -- ($(g.center)+(-40:0.22)$);
+        \draw[black, line width=1.1pt] ($(g.center)+(40:0.22)$)  -- ($(g.center)+(-140:0.22)$);
+        % Fluxos de sequência (conectores ortogonais)
+        \draw[seq] (s)  -| (a1);
+        \draw[seq] (a1) -- (a2);
+        \draw[seq] (a2) -| (i1);
+        \draw[seq] (i1) -- (i2);
+        \draw[seq] (i2) -| (p1);
+        \draw[seq] (p1) -- (g);
+        \draw[seq] (g)  -- node[elbl,above]{sim} (p2);
+        \draw[seq] (p2) -- (r);
+        \draw[seq] (r)  -- (e);
+    \end{tikzpicture}}
+    \caption{Processo de assinatura e emissão de alertas em BPMN.}
+    \label{fig:bpmn}
+\end{figure*}
+
+\subsubsection{Diagrama de sequência}
+
+Por fim, a Figura~\ref{fig:seq} apresenta o diagrama de sequência da emissão de um alerta, detalhando a troca temporal de mensagens entre os componentes --- do cadastro do monitoramento até a entrega reativa via WebSocket --- incluindo o laço de coleta periódica de 60\,s.
+
+\begin{figure*}[htbp]
+    \centering
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        actor/.style={rounded corners=5pt, draw=black, line width=0.8pt, fill=white, text=black,
+                      minimum width=2.1cm, minimum height=0.85cm, align=center},
+        life/.style={dashed, black, line width=0.5pt},
+        msg/.style={-{Triangle[length=2.2mm,width=1.9mm]}, draw=black, line width=0.8pt},
+        ret/.style={dashed, -{Triangle[length=2.2mm,width=1.9mm]}, draw=black, line width=0.7pt},
+        mlbl/.style={font=\footnotesize, fill=white, inner sep=1.5pt, text=black},
+        frame/.style={draw=black, line width=0.7pt},
+        actbar/.style={draw=black, line width=0.6pt, fill=white}
+    ]
+        \def\yBot{-10.0}
+        % Participantes e linhas de vida
+        \foreach \x/\nm in {0/{Frontend\\React}, 3/{API\\FastAPI}, 6/{Ingestor},
+                            9/{yFinance}, 12/{Pulsar\\Function}, 15/{CEP\\Worker}}{
+            \node[actor] (h\x) at (\x,0) {\nm};
+            \draw[life] (\x,-0.45) -- (\x,\yBot);
+        }
+        % Barras de ativação (execution occurrences): duração de cada ação
+        \draw[actbar] (-0.09,-1.3)  rectangle (0.09,-1.7);   % Frontend: envia requisição
+        \draw[actbar] (-0.09,-8.1)  rectangle (0.09,-9.2);   % Frontend: recebe alertas
+        \draw[actbar] (2.91,-1.3)   rectangle (3.09,-3.4);   % API
+        \draw[actbar] (5.91,-3.1)   rectangle (6.09,-3.5);   % Ingestor: recebe demanda
+        \draw[actbar] (5.91,-4.4)   rectangle (6.09,-7.4);   % Ingestor: laço de coleta
+        \draw[actbar] (8.91,-4.6)   rectangle (9.09,-5.4);   % yFinance
+        \draw[actbar] (11.91,-6.3)  rectangle (12.09,-8.3);  % Pulsar Function
+        \draw[actbar] (14.91,-7.1)  rectangle (15.09,-9.2);  % CEP Worker
+        % Mensagens iniciais
+        \draw[msg] (0,-1.3) -- node[mlbl,above]{POST /subscriptions} (3,-1.3);
+        \draw[msg] (3,-2.2) -- node[mlbl,above]{deploy Pulsar Function (Admin API)} (12,-2.2);
+        \draw[msg] (3,-3.1) -- node[mlbl,above]{publica \texttt{desired-assets}} (6,-3.1);
+        % Laço de coleta periódica
+        \draw[frame] (-1.05,-3.7) rectangle (16.05,-9.6);
+        \node[anchor=north west, font=\footnotesize, fill=white, draw=black, line width=0.6pt,
+              inner sep=2.5pt] at (-1.05,-3.7) {loop\ \ [a cada 60\,s]};
+        \draw[msg] (6,-4.6) -- node[mlbl,above]{\texttt{fast\_info} lastPrice} (9,-4.6);
+        \draw[ret] (9,-5.4) -- node[mlbl,above]{preço atual} (6,-5.4);
+        \draw[msg] (6,-6.3) -- node[mlbl,above]{publica \texttt{raw-opportunities}} (12,-6.3);
+        \draw[msg] (6,-7.1) -- node[mlbl,below]{\texttt{raw-opportunities}} (15,-7.1);
+        \draw[ret] (12,-8.1) -- node[mlbl,above]{alerta \texttt{alerts-\{id\}} (WebSocket)} (0,-8.1);
+        \draw[ret] (15,-9.0) -- node[mlbl,above]{alerta \texttt{alerts-cep} (WebSocket)} (0,-9.0);
+    \end{tikzpicture}}
+    \caption{Diagrama de sequência da emissão de alertas.}
+    \label{fig:seq}
+\end{figure*}

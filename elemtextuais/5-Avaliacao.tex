@@ -1,0 +1,81 @@
+\section{Avaliação}
+\label{sec:avaliacao}
+
+A avaliação compara as duas estratégias de processamento de eventos implementadas --- \textbf{Pulsar Functions} (evento simples) e \textbf{CEP Worker} (evento complexo) --- quanto às suas características qualitativas e ao desempenho medido em execução. O objetivo não é eleger uma estratégia superior, mas evidenciar sua \textit{complementaridade}: cada uma é adequada a uma classe distinta de alerta.
+
+\subsection{Comparação qualitativa}
+
+A Tabela~\ref{tab:qualitativo} contrasta as propriedades estruturais de cada estratégia.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}p{0.28\columnwidth}p{0.28\columnwidth}p{0.28\columnwidth}@{}}
+        \toprule
+        \textbf{Critério} & \textbf{Pulsar Functions} & \textbf{CEP Worker} \\
+        \midrule
+        Tipo de regra & Limiar pontual (\texttt{gte}/\texttt{lte}) & Padrão temporal \\
+        Estado & \textit{Stateless} & \textit{Stateful} (histórico por ativo) \\
+        Escopo do evento & Cotação isolada & Sequência/janela \\
+        Instanciação & Uma por cliente & Serviço único compartilhado \\
+        Tópico de saída & \texttt{alerts-\{client\_id\}} & \texttt{alerts-cep} \\
+        Implantação & \textit{Runtime} via Admin API & Contêiner dedicado \\
+        \bottomrule
+    \end{tabular}
+    \caption{Comparação qualitativa entre as estratégias de processamento.}
+    \label{tab:qualitativo}
+\end{table}
+
+\subsection{Comparação quantitativa}
+
+A Tabela~\ref{tab:quantitativo} registra as métricas de desempenho coletadas em execução controlada. \textit{As células a seguir devem ser preenchidas com os valores medidos.}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}lrr@{}}
+        \toprule
+        \textbf{Métrica} & \textbf{Functions} & \textbf{CEP Worker} \\
+        \midrule
+        Latência média (ms)          & --- & --- \\
+        Latência p95 (ms)            & --- & --- \\
+        \textit{Throughput} (msg/s)  & --- & --- \\
+        Uso de memória (MB)          & --- & --- \\
+        Uso de CPU (\%)              & --- & --- \\
+        Alertas emitidos             & --- & --- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Métricas de desempenho medidas em execução (preencher).}
+    \label{tab:quantitativo}
+\end{table}
+
+\subsection{Cenário de teste}
+
+A Tabela~\ref{tab:cenario} descreve os parâmetros do experimento que gerou os resultados acima, para fins de reprodutibilidade. \textit{Preencher conforme a execução realizada.}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}p{0.40\columnwidth}p{0.50\columnwidth}@{}}
+        \toprule
+        \textbf{Parâmetro} & \textbf{Valor} \\
+        \midrule
+        Nº de clientes simulados & --- \\
+        Nº de ativos monitorados & --- \\
+        Intervalo de \textit{polling} & 60 s \\
+        Duração do experimento & --- \\
+        Ambiente de execução & --- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Parâmetros do cenário de avaliação (preencher).}
+    \label{tab:cenario}
+\end{table}
+
+\subsection{Análise crítica}
+
+\begin{itemize}
+    \item \textbf{Vantagens do middleware:} o Apache Pulsar proporcionou desacoplamento espacial e temporal entre os componentes, persistência nativa dos eventos e escalabilidade horizontal; a coleta compartilhada por ativo evitou a multiplicação de acessos à fonte externa.
+    \item \textbf{Pulsar Functions:} adequadas a regras simples e independentes por cliente, com implantação dinâmica de baixo custo; o modelo \textit{stateless} limita, porém, a expressividade a decisões sobre eventos isolados.
+    \item \textbf{CEP Worker:} necessário para alertas que dependem de correlação temporal, ao custo de manter estado e de um serviço dedicado; sua expressividade é superior, mas concentra o processamento em um único componente.
+    \item \textbf{Limitações:} a solução apresenta maior complexidade operacional que a comunicação direta e exige monitoramento do \textit{broker} em produção; o estado apenas em memória implica perda de histórico em reinícios do CEP Worker.
+\end{itemize}

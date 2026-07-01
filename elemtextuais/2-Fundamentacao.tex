@@ -1,0 +1,43 @@
+\section{Fundamentação Teórica}
+\label{sec:fundamentacao}
+
+\subsection{Paradigma de comunicação Publish/Subscribe}
+
+Um sistema distribuído é uma coleção de computadores autônomos que se apresenta aos seus usuários como um sistema único e coerente \cite{tanenbaum2017}. A comunicação entre seus componentes pode ser direta e síncrona ou mediada por um \textit{middleware}. O Apache Pulsar adota o paradigma de mensageria e \textit{streaming} orientado a eventos, materializado pelo modelo \textit{Publish/Subscribe} (Pub/Sub). Nesse modelo, a troca de mensagens ocorre de forma indireta por meio de tópicos gerenciados pelo middleware, eliminando a necessidade de comunicação ponto a ponto entre os processos.
+
+No modelo Pub/Sub, produtores (\textit{publishers}) publicam eventos em tópicos específicos, enquanto consumidores (\textit{subscribers}) assinam esses tópicos para receber as mensagens de interesse. Essa indireção promove um forte desacoplamento entre os componentes, permitindo que produtores e consumidores evoluam de forma independente, sem conhecimento explícito sobre localização, identidade ou estado uns dos outros \cite{coulouris2013}. O paradigma introduz duas formas complementares de desacoplamento:
+
+\begin{itemize}
+    \item \textbf{desacoplamento no espaço}: produtores e consumidores não precisam conhecer endereços de rede, portas ou identificadores específicos entre si, interagindo apenas com a abstração de tópico;
+    \item \textbf{desacoplamento no tempo (temporal)}: emissor e receptor não precisam estar ativos simultaneamente, pois as mensagens são persistidas pelo middleware até serem consumidas.
+\end{itemize}
+
+\subsection{Middleware Orientado a Mensagens}
+
+O Apache Pulsar atua como um \textit{Middleware Orientado a Mensagens} (\textit{Message-Oriented Middleware} --- MOM), responsável por abstrair a complexidade da comunicação distribuída. Em arquiteturas de comunicação direta e síncrona, produtores e consumidores dependem explicitamente uns dos outros para estabelecer conexão e manter disponibilidade simultânea; falhas de rede, indisponibilidade de serviços ou picos de carga impactam diretamente a estabilidade e a escalabilidade do sistema. Ao interpor uma camada de mensageria, o MOM resolve esses problemas assumindo o roteamento, a persistência e a entrega confiável das mensagens de forma assíncrona.
+
+O middleware provê, ainda, propriedades de \textbf{transparência} que ocultam do usuário e das aplicações a natureza distribuída do sistema \cite{coulouris2013,tanenbaum2017}:
+
+\begin{itemize}
+    \item \textbf{transparência de acesso}: produtores e consumidores utilizam a mesma interface de tópicos independentemente da linguagem ou plataforma em que executam;
+    \item \textbf{transparência de localização}: os componentes referenciam recursos por nomes lógicos de tópico, sem depender da localização física dos \textit{brokers};
+    \item \textbf{interoperabilidade}: mensagens serializadas em formato neutro (JSON) permitem a integração de aplicações heterogêneas --- no sistema proposto, componentes em Python e uma interface em JavaScript comunicam-se sem acoplamento de linguagem.
+\end{itemize}
+
+Entre os principais problemas solucionados pelo middleware, destacam-se o roteamento e a distribuição eficiente de mensagens para múltiplos consumidores, a persistência e a entrega confiável mesmo em cenários de falha, a escalabilidade horizontal por distribuição de carga, e o suporte à comunicação assíncrona e ao processamento concorrente de eventos em tempo real.
+
+\subsection{Arquitetura do Apache Pulsar}
+
+Desenvolvido inicialmente no Yahoo e posteriormente doado à Apache Software Foundation, o Pulsar é empregado em cenários de alto volume de eventos e baixa latência, como integração de microsserviços, IoT e plataformas financeiras \cite{pulsar-standalone-docker}. No nível conceitual, sua arquitetura separa computação e armazenamento em três camadas:
+
+\begin{itemize}
+    \item \textbf{Serving Layer}: \textit{brokers} \textit{stateless} responsáveis por conexão, roteamento e entrega;
+    \item \textbf{Storage Layer}: Apache BookKeeper, que persiste as mensagens em \textit{ledgers} distribuídos;
+    \item \textbf{Metadata Store}: coordenação, descoberta e metadados do \textit{cluster}.
+\end{itemize}
+
+Essa separação permite escalar de forma independente o processamento e o armazenamento, característica determinante para sistemas que exigem alta disponibilidade e ingestão contínua \cite{pulsar-python-client-docs}. O Pulsar oferece, ainda, o recurso de \textbf{Pulsar Functions}, um mecanismo \textit{serverless} para executar lógica de processamento leve diretamente sobre os tópicos, sem a necessidade de um \textit{cluster} de processamento externo.
+
+\subsection{Processamento de Eventos: simples e complexo}
+
+A avaliação de eventos em sistemas reativos pode ser classificada quanto à sua complexidade. O \textbf{processamento de evento simples} considera cada evento isoladamente, aplicando uma regra sem estado --- por exemplo, verificar se o preço de um ativo cruzou um limiar fixo. Já o \textbf{Processamento de Eventos Complexos} (\textit{Complex Event Processing} --- CEP) correlaciona múltiplos eventos ao longo do tempo para detectar \textit{padrões} de ordem superior, como sequências, tendências ou variações dentro de janelas temporais \cite{luckham2002}. O CEP é, por natureza, \textit{stateful}: exige a manutenção de um histórico de eventos por entidade monitorada. Essa distinção fundamenta as duas estratégias de alerta adotadas neste trabalho e é retomada na avaliação (Seção~\ref{sec:avaliacao}).

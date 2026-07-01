@@ -1,0 +1,69 @@
+\section{Implementação}
+\label{sec:implementacao}
+
+\subsection{Arquitetura orientada a eventos}
+
+O Pulsar Investimentos foi implementado como uma \textbf{arquitetura orientada a eventos} (\textit{event-driven architecture}), na qual os componentes não se invocam diretamente, mas reagem a mensagens publicadas em tópicos do Apache Pulsar. Não há banco de dados: todo o estado em tempo de execução é mantido em memória pelos processos e nos próprios tópicos, que atuam como \textit{log} durável de eventos. A orquestração local é feita com Docker Compose, e o sistema pode ser distribuído em uma, duas ou três máquinas, ajustando-se apenas o endereço anunciado (\texttt{advertisedAddress}) do \textit{broker} --- um exemplo concreto de \textbf{transparência de localização}, em que os clientes referenciam o \textit{broker} por um nome lógico resolvido em tempo de conexão.
+
+O fluxo reativo, do cadastro à entrega, procede da seguinte forma: (i) o \textit{Frontend} solicita um monitoramento à API via REST; (ii) a API implanta a lógica de avaliação e publica a demanda do ativo; (iii) o Ingestor coleta cotações e as publica como eventos brutos; (iv) os mecanismos de avaliação --- Pulsar Function e/ou CEP Worker --- consomem esses eventos e produzem alertas; (v) o \textit{Frontend} recebe os alertas por WebSocket. Os principais componentes são descritos na Tabela~\ref{tab:componentes}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}p{0.24\columnwidth}p{0.66\columnwidth}@{}}
+        \toprule
+        \textbf{Componente} & \textbf{Responsabilidade} \\
+        \midrule
+        \texttt{frontend} & Interface React reativa; cadastra monitoramentos via REST e consome alertas via WebSocket. \\
+        \texttt{api} & Serviço FastAPI; cria/remove assinaturas e implanta Pulsar Functions via Admin REST API. \\
+        \texttt{ingestor} & Consome \texttt{desired-assets}, consulta o yFinance e publica cotações brutas em \texttt{raw-opportunities}. \\
+        \texttt{pulsar\_function} & Avalia a regra pontual (\texttt{gte}/\texttt{lte}) do cliente; uma instância por cliente. \\
+        \texttt{cep\_flink} & CEP Worker que detecta padrões temporais e publica em \texttt{alerts-cep}. \\
+        \texttt{pulsar} & \textit{Broker} Pulsar \textit{standalone} com Admin API e proxy WebSocket. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Componentes do sistema e suas responsabilidades.}
+    \label{tab:componentes}
+\end{table}
+
+\subsection{Ingestão de cotações e polling de 60 s}
+
+O Ingestor é o produtor primário de eventos. Ele assina o tópico \texttt{desired-assets} para saber quais ativos estão sob demanda e, para cada ativo distinto, inicia uma \textit{única} tarefa assíncrona de \textit{polling} que consulta a fonte externa yFinance a cada \textbf{60 segundos}. Como a biblioteca yFinance realiza chamadas bloqueantes, a leitura do preço é delegada a uma \textit{thread} separada para não bloquear o laço de eventos assíncrono.
+
+Essa decisão de projeto é significativa para a escalabilidade: independentemente de quantos clientes assinem o mesmo ativo, existe apenas uma rotina de coleta, cujo resultado é publicado \textit{uma vez} no tópico \texttt{raw-opportunities} e distribuído pelo middleware a todos os consumidores interessados (\textit{fan-out}). A coleta de um ativo é interrompida automaticamente quando seu último cliente cancela a assinatura. O Ingestor apenas publica dados brutos --- a lógica de comparação de regras \textit{não} reside nele, preservando o desacoplamento entre coleta e avaliação.
+
+\subsection{Alertas pontuais via Pulsar Functions}
+
+Para regras simples de preço, a API implanta \textbf{uma Pulsar Function por cliente} em tempo de execução, por meio da Admin REST API do Pulsar. Cada \textit{function} recebe, em seu \texttt{userConfig}, o ativo, a regra (\texttt{gte} --- maior ou igual, ou \texttt{lte} --- menor ou igual), o valor-alvo e o identificador do cliente. Toda cotação publicada em \texttt{raw-opportunities} é entregue à \textit{function}, que filtra pelo ativo configurado, compara o preço com o limiar e, quando a regra é satisfeita, publica um alerta no tópico individual \texttt{alerts-\{client\_id\}}. Trata-se de processamento de evento simples e \textit{stateless}: cada cotação é avaliada isoladamente, sem histórico.
+
+\subsection{Alertas de padrão via CEP Worker}
+
+Para regras que dependem da correlação de eventos ao longo do tempo, o sistema emprega o serviço \texttt{cep\_flink}, um \textbf{CEP Worker} \textit{stateful} que mantém, por ativo, um histórico limitado das últimas cotações (uma fila circular de tamanho fixo, garantindo consumo de memória constante). Sobre esse histórico, o \textit{worker} avalia três padrões: quedas consecutivas (\texttt{consecutive\_drops}), altas consecutivas (\texttt{consecutive\_rises}) e queda percentual dentro de uma janela de tempo (\texttt{pct\_drop\_window}). Os alertas resultantes são publicados em um tópico compartilhado, \texttt{alerts-cep}.
+
+\begin{quote}
+\small
+\textbf{Nota de implementação.} O serviço reside no diretório \texttt{cep\_flink} e adota a terminologia de \textit{Complex Event Processing} no estilo do Apache Flink. Contudo, a implementação atual \textit{não} utiliza o \textit{runtime} do Apache Flink: a máquina de estados de CEP foi codificada diretamente em Python sobre o cliente nativo do Pulsar, decisão tomada porque a imagem padrão do Pulsar não habilita o \textit{handler} do protocolo Kafka originalmente pretendido. A adoção do \textit{runtime} Flink permanece como evolução arquitetural planejada.
+\end{quote}
+
+\subsection{Tópicos e contratos de mensagem}
+
+A comunicação entre todos os componentes é mediada pelos tópicos Pulsar descritos na Tabela~\ref{tab:topicos}. As mensagens são serializadas em JSON, garantindo interoperabilidade entre os componentes em Python e a interface em JavaScript.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}p{0.30\columnwidth}p{0.60\columnwidth}@{}}
+        \toprule
+        \textbf{Tópico} & \textbf{Papel no fluxo} \\
+        \midrule
+        \texttt{desired-assets} & API $\rightarrow$ Ingestor: (des)assinatura de ativos. \\
+        \texttt{raw-opportunities} & Ingestor $\rightarrow$ Functions/CEP: cotações brutas. \\
+        \texttt{cep-subscriptions} & API $\rightarrow$ CEP Worker: registro de padrões. \\
+        \texttt{function-logs} & Depuração das Pulsar Functions. \\
+        \texttt{alerts-\{client\_id\}} & Function $\rightarrow$ cliente: alerta pontual. \\
+        \texttt{alerts-cep} & CEP Worker $\rightarrow$ clientes: alerta de padrão. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Tópicos do middleware e seu papel no fluxo de eventos.}
+    \label{tab:topicos}
+\end{table}

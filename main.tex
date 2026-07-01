@@ -13,6 +13,17 @@
 % Edite o arquivo 'configuracao.tex'
 \input{configuracao} % Nao altere este comando
 
+% Pacotes adicionais do trabalho
+\usepackage{booktabs} % Regras horizontais profissionais para tabelas (\toprule, \midrule, \bottomrule)
+\usepackage{tikz}     % Diagramas vetoriais (BPMN e grafo de fluxo)
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, shapes.symbols, calc, fit, backgrounds}
+
+% Paleta consistente com os diagramas C4 do projeto
+\definecolor{c4blue}{RGB}{31,111,178}
+\definecolor{c4dblue}{RGB}{22,62,120}
+\definecolor{c4gray}{RGB}{125,125,125}
+\definecolor{c4amber}{RGB}{232,152,30}
+
 % Inicio do documento
 \begin{document} % Nao altere este comando
 
@@ -21,9 +32,11 @@
 
 % Secoes do texto: para inserir novas secoes, seguir o mesmo modelo abaixo.
 \input{./elemtextuais/1-Introducao}
-\input{./elemtextuais/2-Referencial}
-\input{./elemtextuais/3-Desenvolvimento}
-\input{./elemtextuais/4-Resultados}
+\input{./elemtextuais/2-Fundamentacao}
+\input{./elemtextuais/3-Metodologia}
+\input{./elemtextuais/4-Implementacao}
+\input{./elemtextuais/5-Avaliacao}
+\input{./elemtextuais/6-Conclusao}
 
 
 % Estilo da bilbliografia
